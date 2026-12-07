@@ -1,10 +1,15 @@
 # NOT FOLK
 
-**NOT FOLK** — NOT-gate + folk; pun; Arabic for “not above or jump up” per the brief
-(Arabic wording not independently verified). An interactive digital-logic playground:
-drop gates on a canvas, wire them together, watch signals propagate, inspect truth tables.
-**A real app with a frontend + backend**, lightweight Wails + Go + WebView2 desktop packaging.
-No build scripts, no DIY setup.
+**NOT FOLK** — NOT-gate + folk; pun; Arabic for “not above or jump up” per the brief.
+An interactive digital-logic playground: drop gates on a canvas, wire them together,
+watch signals propagate, inspect truth tables. **A real app with a frontend + backend**,
+lightweight Wails + Go + WebView2 desktop packaging. No build scripts, no DIY setup.
+
+**Arabic translations (from attached Google Translate screenshots):**
+- **Jump up** → **نط فوق**
+- **not gate above** → **بوابة "لا" في الأعلى (NOT gate)**
+
+The screenshots verify these translations; the *name pun* itself is separate.
 
 ---
 

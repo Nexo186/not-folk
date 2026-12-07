@@ -1,7 +1,11 @@
 # NOT FOLK — Windows desktop app
 
-NOT-gate + folk; pun; Arabic wording for “not above or jump up” is attributed to the brief
-(not independently verified). NOT FOLK is a **lightweight logic gate simulator**, not a build project.
+NOT-gate + folk; pun; Arabic wording for "not above or jump up" is attributed to the brief.
+NOT FOLK is a **lightweight logic gate simulator**, not a build project.
+
+Verified translations from attached screenshots:
+- **Jump up** → **نط فوق**
+- **not gate above** → **بوابة "لا" في الأعلى (NOT gate)**
 
 ## Download
 Get **`NotFolk-amd64-installer.exe`** from GitHub Releases, or **`NotFolk-portable-win-x64.zip`**.
