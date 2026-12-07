@@ -11,7 +11,7 @@ No build scripts, no DIY setup.
 ## Download & run
 
 **Windows x64:** download **`NotFolk-amd64-installer.exe`** from the
-[Releases](https://github.com/muhammodnader-design/not-folk/releases) page and run it.
+[Releases](https://github.com/Nexo186/not-folk/releases) page and run it.
 The installer places **NOT FOLK** in your chosen folder, adds Start-Menu + Desktop shortcuts,
 checks/creates WebView2 support, and includes an uninstaller. No build tools, no Node, no DIY setup.
 
