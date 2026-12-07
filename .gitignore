@@ -1,0 +1,33 @@
+﻿node_modules
+npm-debug.log
+*.tmp
+
+# build outputs / generated app packaging
+wails-app/build/
+wails-app/frontend/dist/
+wails-app/frontend/.cache/
+wails-app/LogicGateSimulator
+wails-app/LogicGateSimulator.exe
+wails-app/NotFolk
+wails-app/NotFolk.exe
+wails-app/*.test.exe
+wails-app/*.test
+
+# runtime data
+data/circuits.json
+data/circuits.json.tmp
+wails-app/data/
+circuits-*.tmp
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# no DIY / uploaded scratch artifacts
+screenshot*.png
+screenshot*.jpeg
+screenshot*.jpg
+*.log

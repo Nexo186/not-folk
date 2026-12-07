@@ -1,0 +1,22 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "NotFolk",
+  "outputfilename": "NotFolk",
+  "productName": "NOT FOLK",
+  "version": "1.0.0",
+  "companyName": "NOT FOLK",
+  "copyright": "Copyright 2026",
+  "comments": "Interactive digital NOT FOLK",
+  "info": {
+    "productName": "NOT FOLK",
+    "companyName": "NOT FOLK",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright 2026"
+  },
+  "frontend:install": "echo skip",
+  "frontend:build": "echo skip",
+  "author": {
+    "name": "NeXo",
+    "email": ""
+  }
+}

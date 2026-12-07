@@ -1,0 +1,16 @@
+{
+  "name": "not-folk",
+  "version": "1.0.0",
+  "description": "NOT FOLK — interactive digital logic gate simulator; pun, Arabic wording for 'not above or jump up'; real frontend + Node backend, zero dependencies.",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "backend": "node server.js",
+    "frontend": "node web.js",
+    "front": "node web.js",
+    "back": "node server.js"
+  }
+}

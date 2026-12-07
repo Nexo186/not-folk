@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>NOT FOLK</title>
+<link rel="stylesheet" href="/style.css"/>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ App bar ============ -->
+  <header class="appbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M4 6h6a5 5 0 0 1 5 5 5 5 0 0 1-5 5H4z" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M2 9h2M2 15h2M17 12h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">NOT FOLK</span>
+    </div>
+
+    <div class="appbar-group" aria-label="Edit">
+      <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630;</button>
+      <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Y)" disabled>&#8631;</button>
+    </div>
+
+    <div class="appbar-sep"></div>
+
+    <div class="appbar-group" aria-label="File">
+      <button class="btn" id="demoBtn" title="Load an example circuit">Demo</button>
+      <button class="btn" id="saveBtn" title="Save circuit to the server (Ctrl+S)">Save</button>
+      <button class="btn" id="loadBtn" title="Open a saved circuit (Ctrl+O)">Open</button>
+      <button class="btn danger" id="clearBtn" title="Clear the canvas">Clear</button>
+    </div>
+
+    <div class="appbar-spacer"></div>
+
+    <div class="appbar-group" aria-label="Panels">
+      <button class="btn ghost" id="libToggle" title="Toggle component library" aria-pressed="true">Library</button>
+      <button class="btn ghost" id="inspPanelToggle" title="Toggle inspector" aria-pressed="true">Inspector</button>
+    </div>
+
+    <div class="appbar-sep"></div>
+
+    <label class="theme-picker" title="Color theme">
+      <span class="theme-label">Theme</span>
+      <select class="field theme-select" id="themeSelect" aria-label="Color theme"></select>
+    </label>
+
+    <div class="appbar-sep"></div>
+
+    <button class="btn primary" id="runBtn" title="Run / pause simulation">&#9654; Run</button>
+    <button class="btn ghost" id="helpBtn" title="Keyboard shortcuts">?</button>
+  </header>
+
+  <div class="workspace">
+
+    <!-- ============ Left: component library ============ -->
+    <aside class="sidebar left" id="library"></aside>
+
+    <!-- ============ Center: canvas ============ -->
+    <main class="canvas-area">
+      <div class="canvas-toolbar">
+        <div class="seg" role="toolbar" aria-label="Canvas tool">
+          <button class="seg-btn active" data-tool="select" title="Select / move (V)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 3l14 8-6 1.5L9 20z" fill="currentColor"/></svg>
+            <span>Select</span>
+          </button>
+          <button class="seg-btn" data-tool="wire" title="Wire (W)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="5" cy="12" r="2.4" fill="currentColor"/><circle cx="19" cy="12" r="2.4" fill="currentColor"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Wire</span>
+          </button>
+          <button class="seg-btn" data-tool="delete" title="Erase (X)">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Erase</span>
+          </button>
+        </div>
+
+        <div class="sep"></div>
+
+        <button class="btn" id="gridBtn" title="Snap to grid" aria-pressed="true">Grid</button>
+
+        <div class="sep"></div>
+
+        <div class="zoom">
+          <button class="btn icon" id="zoomOut" title="Zoom out (−)">−</button>
+          <button class="btn icon" id="zoomPct" title="Fit to content / 100%">100%</button>
+          <button class="btn icon" id="zoomIn" title="Zoom in (+)">+</button>
+          <button class="btn icon" id="fitBtn" title="Fit to content (F)">⤢</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="svg" tabindex="0" data-tool="select">
+          <defs>
+            <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 H 0 V 24" fill="none" stroke="var(--grid)" stroke-width="1"/>
+            </pattern>
+            <!-- reusable SVG symbol for the NOT (inverter) gate; leads/pins are added per-component -->
+            <symbol id="not-gate" viewBox="-34 -26 80 52" overflow="visible">
+              <path class="body" d="M -30 -26 L 34 0 L -30 26 Z"/>
+              <circle class="body" cx="41" cy="0" r="5"/>
+            </symbol>
+          </defs>
+          <rect id="bgBase" x="0" y="0" width="100" height="100" fill="var(--canvas)"/>
+          <rect id="bgGrid" x="0" y="0" width="100" height="100" fill="url(#grid)"/>
+          <g id="wireVisLayer"></g>
+          <g id="wireHitLayer"></g>
+          <g id="compLayer"></g>
+          <g id="pulseLayer"></g>
+          <g id="pendingLayer"></g>
+          <g id="selLayer"></g>
+        </svg>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">⎔</div>
+          <div class="empty-title">Empty canvas</div>
+          <div class="empty-sub">Pick a gate from the library on the left, or start with a <button class="link" id="emptyDemo">demo circuit</button>.</div>
+        </div>
+      </div>
+
+      <!-- ============ Status bar ============ -->
+      <div class="statusbar">
+        <span id="statusHint" class="status-hint">Ready</span>
+        <span class="status-dot">·</span>
+        <span class="status-item" id="statTool">Select</span>
+        <span class="status-spacer"></span>
+        <span class="status-item" id="statComps">0 components</span>
+        <span class="status-dot">·</span>
+        <span class="status-item" id="statWires">0 wires</span>
+        <span class="status-dot">·</span>
+        <span class="status-item" id="statSim">Simulation running</span>
+        <span class="status-dot">·</span>
+        <span class="status-item" id="statZoom">100%</span>
+        <span class="status-dot">·</span>
+        <span class="status-item" id="statCoords">0, 0</span>
+      </div>
+    </main>
+
+    <!-- ============ Right: inspector ============ -->
+    <aside class="sidebar right" id="inspector"></aside>
+  </div>
+</div>
+
+<!-- ============ Modals ============ -->
+<div class="modal" id="saveModal" hidden>
+  <div class="modal-card">
+    <h3>Save circuit</h3>
+    <label class="field-label">Name</label>
+    <input class="field" id="saveName" placeholder="My circuit" maxlength="80" autocomplete="off"/>
+    <div class="modal-actions">
+      <button class="btn" data-close>Cancel</button>
+      <button class="btn primary" id="saveConfirm">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="loadModal" hidden>
+  <div class="modal-card">
+    <h3>Open circuit</h3>
+    <div class="circuit-list" id="circuitList"></div>
+    <div class="modal-actions">
+      <button class="btn" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card wide">
+    <h3>Keyboard shortcuts</h3>
+    <div class="kbd-grid">
+      <div><kbd>V</kbd> Select / move</div><div><kbd>W</kbd> Wire</div>
+      <div><kbd>X</kbd> Erase</div><div><kbd>Esc</kbd> Cancel / clear selection</div>
+      <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</div><div><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo</div>
+      <div><kbd>Delete</kbd> Delete selection</div><div><kbd>G</kbd> Toggle grid snap</div>
+      <div><kbd>Scroll</kbd> Zoom</div><div><kbd>F</kbd> Fit to content</div>
+      <div><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</div><div><kbd>Ctrl</kbd>+<kbd>O</kbd> Open</div>
+      <div><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</div><div><kbd>Space</kbd> / <kbd>Enter</kbd> Toggle switch</div>
+      <div><kbd>Arrow keys</kbd> Nudge</div><div>Drag empty space Pan</div>
+    </div>
+    <div class="modal-actions"><button class="btn" data-close>Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/logic.js"></script>
+<script src="/themes.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
