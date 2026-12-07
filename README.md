@@ -88,6 +88,11 @@ checks/creates WebView2 support, and includes an uninstaller. No build tools, no
 - **Keyboard shortcuts** (`?`), **Demo circuit**, **Clear**
 - **Save / Open named circuits** to the backend; drafts auto-saved to `localStorage`;
   every mutation (place / wire / delete / move / rename / toggle) persists + snapshots history
+- **Export / Import portable circuit JSON** (`.json`): `format: "not-folk-circuit"`, `version: 1`, `app: "NOT FOLK"`,
+  `exportedAt`, `components`, `wires`; import accepts NOT FOLK, saved-circuit, or `{circuit}` JSON; validates/sanitizes
+  component type + finite id + fields, pins + wire refs, one driver per input, `label`, switch/`q`/`lastClk`, `outCount`;
+  rejects unknown `format`, newer `version`, malformed JSON; restores flip-flop/register/counter state, junction, Clock;
+  **Undo-safe**: records history, replaces canvas, resets redo, re-centers + saves draft; no cloud account required.
 
 ### Themes
 **One layout, many color schemes.** The reworked layout ships with its original scheme as a

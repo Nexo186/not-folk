@@ -1,6 +1,6 @@
 {
   "name": "not-folk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "NOT FOLK — interactive digital logic gate simulator; pun; verified Arabic translations: Jump up→نط فوق; not gate above→بوابة \"لا\" في الأعلى; real frontend + Node backend, zero dependencies.",
   "private": true,
   "license": "MIT",

@@ -919,6 +919,98 @@ $('runBtn').addEventListener('click', () => {
   renderStatus();
 });
 
+/* ---------- portable JSON export / import ---------- */
+const CIRCUIT_FORMAT = 'not-folk-circuit';
+const CIRCUIT_VERSION = 1;
+
+function numOr(v, f) { const n = +v; return Number.isFinite(n) ? n : (f || 0); }
+function clampNum(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
+function makeCircuitExport() {
+  return Object.assign(
+    { format: CIRCUIT_FORMAT, version: CIRCUIT_VERSION, app: 'NOT FOLK', exportedAt: new Date().toISOString() },
+    serializeCircuit()
+  );
+}
+
+function downloadCircuitJson() {
+  const payload = JSON.stringify(makeCircuitExport(), null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  a.href = url; a.download = 'not-folk-circuit-' + stamp + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Exported portable circuit JSON', 'ok');
+}
+
+function sanitizeImportedCircuit(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('not a circuit JSON object');
+  if (raw.circuit && !raw.components && raw.circuit.components) raw = raw.circuit;
+  if (raw.format != null && raw.format !== CIRCUIT_FORMAT) throw new Error('unsupported format: ' + raw.format);
+  if (raw.version != null && numOr(raw.version, 1) > CIRCUIT_VERSION) throw new Error('unsupported version: ' + raw.version);
+
+  const inComps = Array.isArray(raw.components) ? raw.components : [];
+  const inWires = Array.isArray(raw.wires) ? raw.wires : [];
+  const components = [];
+
+  for (const rc of inComps) {
+    if (!rc || typeof rc !== 'object') continue;
+    if (!DEFS[rc.type]) continue;
+    if (!Number.isFinite(+rc.id)) continue;
+    const c = {
+      id: +rc.id,
+      type: rc.type,
+      x: numOr(rc.x, 0),
+      y: numOr(rc.y, 0),
+      state: rc.state ? 1 : 0,
+      outCount: clampNum(Math.round(numOr(rc.outCount, 1)) || 1, 1, Logic.JUNCTION_SLOTS || 3),
+      label: typeof rc.label === 'string' ? rc.label.slice(0, 40) : undefined,
+      lastClk: rc.lastClk ? 1 : 0,
+    };
+    if (rc.q != null) c.q = Array.isArray(rc.q) ? rc.q.slice(0, 4).map(v => (v ? 1 : 0)) : (rc.q ? 1 : 0);
+    components.push(c);
+  }
+
+  const ids = new Set(components.map(c => c.id));
+  const byId = new Map(components.map(c => [c.id, c]));
+  const wires = [];
+
+  for (const rw of inWires) {
+    if (!rw || typeof rw !== 'object') continue;
+    const fc = +rw.fc, tc = +rw.tc, fp = +(rw.fp || 0), tp = +(rw.tp || 0);
+    if (!Number.isFinite(fc) || !Number.isFinite(tc) || !ids.has(fc) || !ids.has(tc)) continue;
+    if (!Number.isInteger(fp) || !Number.isInteger(tp)) continue;
+    const from = byId.get(fc), to = byId.get(tc);
+    const outMax = DEFS[from.type].outputs(from).length;
+    const inMax = DEFS[to.type].inputs(to).length;
+    if (fp < 0 || tp < 0 || fp >= outMax || tp >= inMax) continue;
+    if (wires.some(w => w.tc === tc && w.tp === tp)) continue;   // one driver per input
+    wires.push({ fc, fp, tc, tp });
+  }
+
+  return { components, wires };
+}
+
+async function importCircuitFile(file) {
+  if (!file) return;
+  let raw;
+  try {
+    raw = JSON.parse(await file.text());
+    const circuit = sanitizeImportedCircuit(raw);
+    record(); loadCircuit(circuit); resetHistory(); centerView(); saveDraft(); renderInspector(); renderStatus();
+    setStatus('Imported portable circuit JSON');
+    toast('Imported ' + circuit.components.length + ' components / ' + circuit.wires.length + ' wires', 'ok');
+  } catch (e) {
+    toast('Import failed: ' + ((e && e.message) || e), 'err');
+  }
+}
+
+if ($('exportBtn')) $('exportBtn').addEventListener('click', downloadCircuitJson);
+if ($('importBtn')) $('importBtn').addEventListener('click', () => { const inp = $('importFile'); if (inp) inp.click(); });
+if ($('importFile')) $('importFile').addEventListener('change', async e => { const file = e.target.files && e.target.files[0]; await importCircuitFile(file); e.target.value = ''; });
+
 $('clearBtn').addEventListener('click', () => { if (confirm('Clear the whole circuit?')) { record(); loadCircuit({ components: [], wires: [] }); saveDraft(); setStatus('Canvas cleared'); } });
 $('demoBtn').addEventListener('click', loadDemo);
 $('emptyDemo').addEventListener('click', loadDemo);
