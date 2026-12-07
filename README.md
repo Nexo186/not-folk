@@ -194,7 +194,7 @@ JSON persistence `%LocalAppData%\\NotFolk\\data\\circuits.json` (atomic write, s
 
 **Verified:** tests, render check inside WebView2, persistence, `/api/simulate`, installer + portable zip.
 **Lightness (measured rendered, incl. shared WebView2 processes):** ~160 MB private total; app process ~53 MB;
-**~23 MB** app on disk; **~8 MB** installer; GPU acceleration off; shared runtime — **not** a sub-100 MB claim.
+**~17 MB** app on disk; **~8 MB** installer; GPU acceleration off; shared runtime — **not** a sub-100 MB claim.
 Unverified: other OS, code signing, auto-update.
 
 ---
