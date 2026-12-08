@@ -242,7 +242,7 @@ const DEFS = {
         s += `<text class="pinlabel" x="-52" y="${py + 3}">${names[i]}</text>`;
       }
       s += `<rect class="shell" x="${sx}" y="${sy}" width="${W}" height="${H}" rx="4"/>`;
-      for (const [name, x, y, w, h] of segs) s += `<rect class="seg seg-${name}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+      for (const [name, x, y, w, h] of segs) s += `<rect class="seg7 seg-${name}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
       return s;
     } },
   /* ---------- clock source ---------- */

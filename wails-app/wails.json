@@ -3,14 +3,14 @@
   "name": "NotFolk",
   "outputfilename": "NotFolk",
   "productName": "NOT FOLK",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "companyName": "NOT FOLK",
   "copyright": "Copyright 2026",
   "comments": "Interactive digital logic gate simulator",
   "info": {
     "productName": "NOT FOLK",
     "companyName": "NOT FOLK",
-    "productVersion": "1.1.0",
+    "productVersion": "1.2.0",
     "copyright": "Copyright 2026"
   },
   "frontend:install": "echo skip",

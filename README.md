@@ -121,23 +121,23 @@ modeled on popular IDEs, light + dark (24 total)**. Switch with the **Theme** pi
 ## Project layout
 ```
 not-folk/
-├── package.json         # metadata; optional source checks; no build scripts
-├── server.js            # source: Node API server (Node, no deps); not required for app
-├── web.js               # source: Node static server (Node, no deps); not required for app
-├── data/                # created at runtime; saved circuits -> circuits.json
-├── public/              # shared frontend + simulation engine shipped in the app
+├── public/              # frontend + simulation engine shipped in the app
 │   ├── index.html       # app shell / layout
 │   ├── style.css        # IDE theme; all colors are CSS variables
 │   ├── themes.js        # 24 color themes (dark + light); applies CSS vars
 │   ├── app.js           # canvas rendering + UI + interaction
-│   └── logic.js         # SHARED simulation engine (UMD; browser + Node + Go server)
+│   └── logic.js         # SHARED simulation engine (UMD; browser + Go server)
 ├── wails-app/           # Windows desktop app (Wails + Go + WebView2 + NSIS source)
+│   ├── main.go          # window + asset server wiring
+│   ├── server.go        # in-process HTTP handler: static files, JSON API, persistence
+│   ├── server_test.go   # API / rendering / persistence / simulation tests
+│   └── go.mod
 └── README.md
 ```
 
 ## Shared simulation engine — `public/logic.js`
-One pure module is `require()`d by `server.js` and loaded in the browser as `window.Logic`,
-so frontend and backend always agree on semantics.
+One pure module is loaded in the browser as `window.Logic` and also evaluated server-side by the
+Go backend through pure-Go `goja`, so frontend and backend always agree on semantics.
 
 ```js
 Logic.evaluate(circuit)
@@ -159,32 +159,23 @@ Logic.circuitTruthTable(circuit, { maxInputs: 8 })
 Gate truth is defined once in `Logic.compute`. Values: `1`, `0`, `'Z'`, `null`.
 Iterative settling (`evaluate` loops to a fixed point, capped) makes feedback loops safe.
 
-## Backend API (CORS-enabled, `Content-Type: application/json`)
+## Local API (desktop app)
+
+Served same-origin by the in-process Go server (`wails-app/server.go`), so there is no fixed port
+and no separate backend process. CORS headers are present, responses are `application/json`.
 
 | Method | Path | Description |
 |---|---|---|
 | `GET`    | `/api/health` | `{ ok: true, ... }` |
 | `GET`    | `/api/circuits` | `{ circuits: [names] }` |
 | `GET`    | `/api/circuits/:name` | load a saved circuit |
-| `POST`   | `/api/circuits/:name` | save circuit JSON (persists to `data/circuits.json`, atomic write) |
+| `POST`   | `/api/circuits/:name` | save circuit JSON (persists to `%LocalAppData%\NotFolk\data\circuits.json`, atomic write) |
 | `DELETE` | `/api/circuits/:name` | delete a saved circuit |
-| `POST`   | `/api/simulate` | body = circuit JSON → `{ circuit, result }` (server-side evaluation) |
+| `POST`   | `/api/simulate` | body = circuit JSON → `{ circuit, result }` (server-side evaluation with the shared engine) |
 
 The backend **sanitizes** incoming circuits (valid types, finite ids, drops wires to unknown
 pins/components) and stores data on disk. Saved-circuit names are sanitized.
-
-### Example
-```bash
-# save
-curl -X POST http://localhost:3001/api/circuits/HalfAdder \
-  -H 'Content-Type: application/json' \
-  -d '{"components":[{"id":1,"type":"input","x":120,"y":120,"state":1},{"id":2,"type":"led","x":400,"y":120}],"wires":[{"fc":1,"fp":0,"tc":2,"tp":0}]}'
-
-# simulate server-side
-curl -X POST http://localhost:3001/api/simulate \
-  -H 'Content-Type: application/json' \
-  -d '{"components":[{"id":1,"type":"input","x":0,"y":0,"state":1},{"id":2,"type":"led","x":200,"y":0}],"wires":[{"fc":1,"fp":0,"tc":2,"tp":0}]}'
-```
+The API is internal to the app; the JSON **Export / Import** buttons are the portable interface.
 
 ---
 
