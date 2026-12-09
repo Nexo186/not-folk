@@ -9,7 +9,7 @@
 <body>
 <div id="app">
 
-  <!-- ============ App bar ============ -->
+  <!-- ============ Title bar ============ -->
   <header class="appbar">
     <div class="brand">
       <span class="logo" aria-hidden="true">
@@ -21,42 +21,142 @@
       <span class="brand-name">NOT FOLK</span>
     </div>
 
-    <div class="appbar-group" aria-label="Edit">
+    <div class="appbar-group" aria-label="Quick access">
       <button class="btn icon" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630;</button>
       <button class="btn icon" id="redoBtn" title="Redo (Ctrl+Y)" disabled>&#8631;</button>
     </div>
 
-    <div class="appbar-sep"></div>
-
-    <div class="appbar-group" aria-label="File">
-      <button class="btn" id="demoBtn" title="Load an example circuit">Demo</button>
-      <button class="btn" id="saveBtn" title="Save circuit to the server (Ctrl+S)">Save</button>
-      <button class="btn" id="loadBtn" title="Open a saved circuit (Ctrl+O)">Open</button>
-      <button class="btn" id="exportBtn" title="Export portable circuit JSON">Export</button>
-      <button class="btn" id="importBtn" title="Import portable circuit JSON">Import</button>
-      <button class="btn danger" id="clearBtn" title="Clear the canvas">Clear</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden/>
-    </div>
-
     <div class="appbar-spacer"></div>
 
-    <div class="appbar-group" aria-label="Panels">
-      <button class="btn ghost" id="libToggle" title="Toggle component library" aria-pressed="true">Library</button>
-      <button class="btn ghost" id="inspPanelToggle" title="Toggle inspector" aria-pressed="true">Inspector</button>
-    </div>
-
-    <div class="appbar-sep"></div>
-
-    <label class="theme-picker" title="Color theme">
-      <span class="theme-label">Theme</span>
-      <select class="field theme-select" id="themeSelect" aria-label="Color theme"></select>
-    </label>
-
-    <div class="appbar-sep"></div>
-
     <button class="btn primary" id="runBtn" title="Run / pause simulation">&#9654; Run</button>
-    <button class="btn ghost" id="helpBtn" title="Keyboard shortcuts">?</button>
   </header>
+
+  <!-- ============ Ribbon tabs ============ -->
+  <nav class="ribbon-tabs" id="ribbonTabs" role="tablist" aria-label="Ribbon">
+    <button class="ribbon-tab active" data-ribbon="home" role="tab" aria-selected="true">Home</button>
+    <button class="ribbon-tab" data-ribbon="view" role="tab" aria-selected="false">View</button>
+    <button class="ribbon-tab" data-ribbon="circuit" role="tab" aria-selected="false">Circuit</button>
+    <button class="ribbon-tab" data-ribbon="help" role="tab" aria-selected="false">Help</button>
+    <span class="ribbon-spacer"></span>
+    <button class="ribbon-collapse" id="ribbonCollapse" title="Collapse ribbon (Ctrl+F1)" aria-label="Collapse ribbon">&#9650;</button>
+  </nav>
+
+  <!-- ============ Ribbon body ============ -->
+  <div class="ribbon" id="ribbon">
+    <section class="ribbon-panel" data-panel="home" role="tabpanel">
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <div class="seg" role="toolbar" aria-label="Canvas tool">
+            <button class="seg-btn active" data-tool="select" title="Select / move (V)">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 3l14 8-6 1.5L9 20z" fill="currentColor"/></svg>
+              <span>Select</span>
+            </button>
+            <button class="seg-btn" data-tool="wire" title="Wire (W)">
+              <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="5" cy="12" r="2.4" fill="currentColor"/><circle cx="19" cy="12" r="2.4" fill="currentColor"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              <span>Wire</span>
+            </button>
+            <button class="seg-btn" data-tool="delete" title="Erase (X)">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Erase</span>
+            </button>
+          </div>
+        </div>
+        <div class="ribbon-group-label">Tools</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="dupBtn" title="Duplicate (Ctrl+D)">Duplicate</button>
+          <button class="btn" id="delBtn" title="Delete selection (Del)">Delete</button>
+        </div>
+        <div class="ribbon-group-label">Selection</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="ribbon-group-body zoom">
+          <button class="btn icon" id="zoomOut" title="Zoom out">−</button>
+          <button class="btn icon" id="zoomPct" title="Reset zoom">100%</button>
+          <button class="btn icon" id="zoomIn" title="Zoom in">+</button>
+          <button class="btn icon" id="fitBtn" title="Fit to content (F)">⤢</button>
+        </div>
+        <div class="ribbon-group-label">Zoom</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="demoBtn" title="Load an example circuit">Demo</button>
+          <button class="btn danger" id="clearBtn" title="Clear the canvas">Clear</button>
+        </div>
+        <div class="ribbon-group-label">Canvas</div>
+      </div>
+    </section>
+
+    <section class="ribbon-panel" data-panel="view" role="tabpanel" hidden>
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn ghost" id="libToggle" title="Toggle component library" aria-pressed="true">Library</button>
+          <button class="btn ghost" id="inspPanelToggle" title="Toggle inspector" aria-pressed="true">Inspector</button>
+          <button class="btn ghost" id="statusToggle" title="Toggle status bar" aria-pressed="true">Status bar</button>
+        </div>
+        <div class="ribbon-group-label">Panels</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="gridBtn" title="Snap to grid (G)" aria-pressed="true">Snap</button>
+          <button class="btn" id="optGrid" title="Show grid" aria-pressed="true">Grid</button>
+          <button class="btn" id="optLabels" title="Show component labels" aria-pressed="true">Labels</button>
+          <button class="btn" id="optValues" title="Show live values on wires" aria-pressed="false">Wire values</button>
+          <button class="btn" id="optAnim" title="Animate signal flow" aria-pressed="true">Animation</button>
+          <button class="btn" id="optMinimap" title="Show minimap" aria-pressed="false">Minimap</button>
+        </div>
+        <div class="ribbon-group-label">Display</div>
+      </div>
+
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <label class="theme-picker" title="Color theme">
+            <select class="field theme-select" id="themeSelect" aria-label="Color theme"></select>
+          </label>
+        </div>
+        <div class="ribbon-group-label">Theme</div>
+      </div>
+    </section>
+
+    <section class="ribbon-panel" data-panel="circuit" role="tabpanel" hidden>
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="saveBtn" title="Save circuit (Ctrl+S)">Save</button>
+          <button class="btn" id="loadBtn" title="Open a saved circuit (Ctrl+O)">Open</button>
+        </div>
+        <div class="ribbon-group-label">Project</div>
+      </div>
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="exportBtn" title="Export portable circuit JSON">Export JSON</button>
+          <button class="btn" id="importBtn" title="Import portable circuit JSON">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json,.json" hidden/>
+        </div>
+        <div class="ribbon-group-label">Portable</div>
+      </div>
+    </section>
+
+    <section class="ribbon-panel" data-panel="help" role="tabpanel" hidden>
+      <div class="ribbon-group">
+        <div class="ribbon-group-body">
+          <button class="btn" id="helpBtn" title="Keyboard shortcuts">Shortcuts</button>
+        </div>
+        <div class="ribbon-group-label">Reference</div>
+      </div>
+      <div class="ribbon-group ribbon-about">
+        <div class="ribbon-group-body">
+          <div class="about-title">NOT FOLK</div>
+          <div class="about-sub">Digital logic simulator · Wails + Go + WebView2</div>
+        </div>
+        <div class="ribbon-group-label">About</div>
+      </div>
+    </section>
+  </div>
 
   <div class="workspace">
 
@@ -65,36 +165,6 @@
 
     <!-- ============ Center: canvas ============ -->
     <main class="canvas-area">
-      <div class="canvas-toolbar">
-        <div class="seg" role="toolbar" aria-label="Canvas tool">
-          <button class="seg-btn active" data-tool="select" title="Select / move (V)">
-            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 3l14 8-6 1.5L9 20z" fill="currentColor"/></svg>
-            <span>Select</span>
-          </button>
-          <button class="seg-btn" data-tool="wire" title="Wire (W)">
-            <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="5" cy="12" r="2.4" fill="currentColor"/><circle cx="19" cy="12" r="2.4" fill="currentColor"/><path d="M7 12h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-            <span>Wire</span>
-          </button>
-          <button class="seg-btn" data-tool="delete" title="Erase (X)">
-            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h16M9 7V5h6v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span>Erase</span>
-          </button>
-        </div>
-
-        <div class="sep"></div>
-
-        <button class="btn" id="gridBtn" title="Snap to grid" aria-pressed="true">Grid</button>
-
-        <div class="sep"></div>
-
-        <div class="zoom">
-          <button class="btn icon" id="zoomOut" title="Zoom out (−)">−</button>
-          <button class="btn icon" id="zoomPct" title="Fit to content / 100%">100%</button>
-          <button class="btn icon" id="zoomIn" title="Zoom in (+)">+</button>
-          <button class="btn icon" id="fitBtn" title="Fit to content (F)">⤢</button>
-        </div>
-      </div>
-
       <div class="canvas-wrap" id="canvasWrap">
         <svg id="svg" tabindex="0" data-tool="select">
           <defs>
@@ -114,8 +184,11 @@
           <g id="compLayer"></g>
           <g id="pulseLayer"></g>
           <g id="pendingLayer"></g>
+          <g id="valueLayer"></g>
           <g id="selLayer"></g>
         </svg>
+
+        <svg id="minimap" class="minimap" width="160" height="110" hidden></svg>
 
         <div class="empty-state" id="emptyState">
           <div class="empty-icon">⎔</div>
@@ -146,6 +219,9 @@
     <aside class="sidebar right" id="inspector"></aside>
   </div>
 </div>
+
+<!-- ============ Context menu ============ -->
+<div class="ctx-menu" id="ctxMenu" role="menu" hidden></div>
 
 <!-- ============ Modals ============ -->
 <div class="modal" id="saveModal" hidden>
@@ -178,10 +254,12 @@
       <div><kbd>X</kbd> Erase</div><div><kbd>Esc</kbd> Cancel / clear selection</div>
       <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</div><div><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> Redo</div>
       <div><kbd>Delete</kbd> Delete selection</div><div><kbd>G</kbd> Toggle grid snap</div>
+      <div><kbd>M</kbd> Mirror X</div><div><kbd>Shift</kbd>+<kbd>M</kbd> Mirror Y</div>
       <div><kbd>Scroll</kbd> Zoom</div><div><kbd>F</kbd> Fit to content</div>
       <div><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</div><div><kbd>Ctrl</kbd>+<kbd>O</kbd> Open</div>
       <div><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</div><div><kbd>Space</kbd> / <kbd>Enter</kbd> Toggle switch</div>
-      <div><kbd>Arrow keys</kbd> Nudge</div><div>Drag empty space Pan</div>
+      <div><kbd>Arrow keys</kbd> Nudge</div><div><kbd>Ctrl</kbd>+<kbd>F1</kbd> Collapse ribbon</div>
+      <div><kbd>Right-click</kbd> Context menu</div><div>Drag empty space Pan</div>
     </div>
     <div class="modal-actions"><button class="btn" data-close>Close</button></div>
   </div>

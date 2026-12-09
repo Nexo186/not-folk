@@ -283,7 +283,7 @@ let selBox = null;
 
 const layers = {
   wireVis: $('wireVisLayer'), wireHit: $('wireHitLayer'), comps: $('compLayer'),
-  pulses: $('pulseLayer'), pending: $('pendingLayer'), sel: $('selLayer'),
+  pulses: $('pulseLayer'), pending: $('pendingLayer'), values: $('valueLayer'), sel: $('selLayer'),
 };
 const compById = id => S.comps.find(c => c.id === id);
 const snap = v => (S.snap ? Math.round(v / GRID) * GRID : Math.round(v));
@@ -310,9 +310,11 @@ function centerView() {
   if (!S.comps.length) { S.view.k = 1; S.view.ox = 0; S.view.oy = 0; applyView(); return; }
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const c of S.comps) {
-    const h = DEFS[c.type].hit;
-    x0 = Math.min(x0, c.x + h[0]); y0 = Math.min(y0, c.y + h[1]);
-    x1 = Math.max(x1, c.x + h[0] + h[2]); y1 = Math.max(y1, c.y + h[1] + h[3]);
+    const h = DEFS[c.type].hit, mx = mX(c), my = mY(c);
+    const ax = c.x + mx * h[0], bx = c.x + mx * (h[0] + h[2]);
+    const ay = c.y + my * h[1], by = c.y + my * (h[1] + h[3]);
+    x0 = Math.min(x0, ax, bx); y0 = Math.min(y0, ay, by);
+    x1 = Math.max(x1, ax, bx); y1 = Math.max(y1, ay, by);
   }
   const pad = 80, bw = (x1 - x0) + pad * 2, bh = (y1 - y0) + pad * 2;
   S.view.k = Math.min(Math.max(Math.min(r.width / bw, r.height / bh, 1.4), .25), 3);
@@ -329,6 +331,19 @@ function zoomAt(factor, cx, cy) {
 }
 
 /* ============ component rendering ============ */
+/* mirroring: mx/my are -1 or 1; the drawing group is scaled and text is counter-transformed */
+function mX(c) { return c && c.mx === -1 ? -1 : 1; }
+function mY(c) { return c && c.my === -1 ? -1 : 1; }
+function pinWorld(c, p) { return { x: c.x + mX(c) * p.x, y: c.y + mY(c) * p.y }; }
+function compTransform(c) {
+  const mx = mX(c), my = mY(c);
+  return `translate(${c.x},${c.y})` + (mx !== 1 || my !== 1 ? ` scale(${mx},${my})` : '');
+}
+function mirrorText(t, mx, my) {
+  if (mx === 1 && my === 1) return;
+  const x = +t.getAttribute('x') || 0, y = +t.getAttribute('y') || 0;
+  t.setAttribute('transform', `translate(${mx === 1 ? 0 : 2 * x},${my === 1 ? 0 : 2 * y}) scale(${mx},${my})`);
+}
 function pinHtml(cid, i, dir, p) {
   return `<circle class="pin halo ${dir}" data-c="${cid}" data-i="${i}" data-d="${dir}" cx="${p.x}" cy="${p.y}" r="11"/><circle class="pin dot ${dir}" cx="${p.x}" cy="${p.y}" r="4"/>`;
 }
@@ -340,9 +355,11 @@ function pinsMarkup(c) {
 }
 function buildComp(c) {
   const d = DEFS[c.type]; const h = d.hit;
-  const g = el('g', { class: 'comp', 'data-id': c.id, transform: `translate(${c.x},${c.y})` }, layers.comps);
+  const mx = mX(c), my = mY(c);
+  const g = el('g', { class: 'comp', 'data-id': c.id, transform: compTransform(c) }, layers.comps);
   g.innerHTML = d.draw(c) + `<rect class="hit" x="${h[0]}" y="${h[1]}" width="${h[2]}" height="${h[3]}"/>` + pinsMarkup(c) +
     `<text class="comp-label" x="0" y="${h[1] + h[3] + 13}">${escapeXml(c.label || defaultLabel(c))}</text>`;
+  if (mx !== 1 || my !== 1) g.querySelectorAll('text').forEach(t => mirrorText(t, mx, my));
   if (c.type === 'input' && c.state) g.classList.add('swOn');
   c.el = g;
 }
@@ -360,7 +377,8 @@ function wireRoute(x1, y1, x2, y2) { const mx = (x1 + x2) / 2; return `M ${x1} $
 function refreshWire(w) {
   const a = compById(w.fc), b = compById(w.tc); if (!a || !b) return;
   const pa = DEFS[a.type].outputs(a)[w.fp], pb = DEFS[b.type].inputs(b)[w.tp]; if (!pa || !pb) return;
-  w.d = wireRoute(a.x + pa.x, a.y + pa.y, b.x + pb.x, b.y + pb.y);
+  const wa = pinWorld(a, pa), wb = pinWorld(b, pb);
+  w.d = wireRoute(wa.x, wa.y, wb.x, wb.y);
   w.el.setAttribute('d', w.d); w.hit.setAttribute('d', w.d);
   try { w.len = w.el.getTotalLength(); } catch (e) { w.len = 0; }
 }
@@ -407,7 +425,7 @@ function deleteComp(id) {
 /* ============ simulation ============ */
 function serializeCircuit() {
   return {
-    components: S.comps.map(c => ({ id: c.id, type: c.type, x: c.x, y: c.y, state: c.state ? 1 : 0, outCount: c.outCount || 1, label: c.label || undefined, q: c.q, lastClk: c.lastClk || 0 })),
+    components: S.comps.map(c => ({ id: c.id, type: c.type, x: c.x, y: c.y, state: c.state ? 1 : 0, outCount: c.outCount || 1, label: c.label || undefined, q: c.q, lastClk: c.lastClk || 0, mx: mX(c), my: mY(c) })),
     wires: S.wires.map(w => ({ fc: w.fc, fp: w.fp, tc: w.tc, tp: w.tp })),
   };
 }
@@ -463,6 +481,8 @@ function tick(t) {
       }
     }
   }
+  updateValueLabels();
+  if (settings.minimap && t - lastMinimap > 250) { lastMinimap = t; renderMinimap(); }
   updateInspectorLive();
   requestAnimationFrame(tick);
 }
@@ -474,7 +494,7 @@ function updateSel() {
   const h = DEFS[c.type].hit, m = 7;
   selBox.setAttribute('x', h[0] - m); selBox.setAttribute('y', h[1] - m);
   selBox.setAttribute('width', h[2] + m * 2); selBox.setAttribute('height', h[3] + m * 2 + 16);
-  selBox.setAttribute('transform', `translate(${c.x},${c.y})`);
+  selBox.setAttribute('transform', compTransform(c));
   selBox.style.display = '';
 }
 
@@ -504,7 +524,7 @@ function loadCircuit(circuit, opts) {
   let maxId = 0;
   const idMap = new Map();
   (circuit.components || []).forEach((rc, idx) => {
-    const c = { id: rc.id != null ? rc.id : idx + 1, type: rc.type, x: rc.x || 0, y: rc.y || 0, state: rc.state ? 1 : 0, outCount: rc.outCount || 1, label: rc.label || undefined, q: rc.q, lastClk: rc.lastClk || 0 };
+    const c = { id: rc.id != null ? rc.id : idx + 1, type: rc.type, x: rc.x || 0, y: rc.y || 0, state: rc.state ? 1 : 0, outCount: rc.outCount || 1, label: rc.label || undefined, q: rc.q, lastClk: rc.lastClk || 0, mx: rc.mx === -1 ? -1 : 1, my: rc.my === -1 ? -1 : 1 };
     idMap.set(rc.id != null ? rc.id : idx + 1, c.id);
     S.comps.push(c); maxId = Math.max(maxId, c.id);
   });
@@ -757,15 +777,81 @@ function updateEmpty() { $('emptyState').classList.toggle('show', S.comps.length
 /* ============ switch ============ */
 function toggleSwitch(c) { record(); c.state = c.state ? 0 : 1; rebuildComp(c); S.dirty = true; renderInspector(); saveDraft(); }
 
-/* ============ duplicate ============ */
+/* ============ duplicate / mirror ============ */
 function duplicateSelected() {
   const c = compById(S.sel); if (!c) return; record();
-  const dup = addComp(c.type, c.x + GRID, c.y + GRID, { state: c.state ? 1 : 0, outCount: c.outCount, label: c.label });
+  const dup = addComp(c.type, c.x + GRID, c.y + GRID, { state: c.state ? 1 : 0, outCount: c.outCount, label: c.label, mx: mX(c), my: mY(c) });
   S.sel = dup.id; updateSel(); renderInspector(); saveDraft();
+}
+function mirrorSelected(axis) {
+  const c = compById(S.sel); if (!c) return;
+  record();
+  if (axis === 'y') c.my = mY(c) === 1 ? -1 : 1;
+  else c.mx = mX(c) === 1 ? -1 : 1;
+  rebuildComp(c); S.dirty = true; saveDraft(); renderInspector(); renderStatus();
+}
+
+/* ============ context menu ============ */
+const ctxMenu = $('ctxMenu');
+function closeCtx() { if (!ctxMenu) return; ctxMenu.hidden = true; ctxMenu.innerHTML = ''; }
+function openCtx(x, y, items) {
+  ctxMenu.innerHTML = '';
+  for (const it of items) {
+    if (it.sep) { const d = document.createElement('div'); d.className = 'ctx-sep'; ctxMenu.appendChild(d); continue; }
+    const b = document.createElement('button');
+    b.className = 'ctx-item'; b.type = 'button'; b.setAttribute('role', 'menuitem');
+    if (it.disabled) { b.disabled = true; b.classList.add('disabled'); }
+    b.innerHTML = `<span class="ctx-label">${escapeXml(it.label)}</span>${it.shortcut ? `<span class="ctx-key">${escapeXml(it.shortcut)}</span>` : ''}`;
+    if (!it.disabled) b.addEventListener('click', () => { closeCtx(); it.action(); });
+    ctxMenu.appendChild(b);
+  }
+  ctxMenu.hidden = false;
+  const r = ctxMenu.getBoundingClientRect();
+  ctxMenu.style.left = Math.max(4, Math.min(x, window.innerWidth - r.width - 6)) + 'px';
+  ctxMenu.style.top = Math.max(4, Math.min(y, window.innerHeight - r.height - 6)) + 'px';
+}
+function resetZoom() {
+  const r = svg.getBoundingClientRect();
+  zoomAt(1 / S.view.k, r.left + r.width / 2, r.top + r.height / 2);
+}
+function openCanvasCtx(e, compEl, wireHit) {
+  if (compEl) {
+    const c = compById(+compEl.dataset.id); if (!c) return;
+    S.sel = c.id; updateSel(); renderInspector();
+    const items = [
+      { label: 'Duplicate', shortcut: 'Ctrl+D', action: duplicateSelected },
+      { label: 'Mirror X', shortcut: 'M', action: () => mirrorSelected('x') },
+      { label: 'Mirror Y', shortcut: 'Shift+M', action: () => mirrorSelected('y') },
+    ];
+    if (c.type === 'input') items.push({ label: 'Toggle switch', shortcut: 'Space', action: () => toggleSwitch(c) });
+    items.push({ sep: true });
+    items.push({ label: 'Rename…', action: () => { inspTab = 'properties'; renderInspector(); const n = $('inspName'); if (n) { n.focus(); n.select(); } } });
+    items.push({ sep: true });
+    items.push({ label: 'Delete', shortcut: 'Del', action: () => { deleteComp(c.id); saveDraft(); } });
+    openCtx(e.clientX, e.clientY, items);
+  } else if (wireHit) {
+    const w = S.wires.find(w => w.id === +wireHit.dataset.w);
+    openCtx(e.clientX, e.clientY, w ? [{ label: 'Delete wire', shortcut: 'Del', action: () => { deleteWire(w.id); saveDraft(); } }] : []);
+  } else {
+    openCtx(e.clientX, e.clientY, [
+      { label: 'Fit to content', shortcut: 'F', action: centerView },
+      { label: 'Reset zoom', shortcut: '', action: resetZoom },
+      { label: settings.snap ? 'Turn off grid snap' : 'Turn on grid snap', shortcut: 'G', action: toggleGrid },
+      { sep: true },
+      { label: 'Clear selection', action: () => { S.sel = null; updateSel(); renderInspector(); } },
+    ]);
+  }
 }
 
 /* ============ events ============ */
-svg.addEventListener('contextmenu', e => { e.preventDefault(); setTool('select'); });
+svg.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  cancelPending();
+  openCanvasCtx(e, e.target.closest ? e.target.closest('.comp') : null, e.target.closest ? e.target.closest('.whit') : null);
+});
+window.addEventListener('pointerdown', e => { if (ctxMenu && !ctxMenu.hidden && !(e.target.closest && e.target.closest('#ctxMenu'))) closeCtx(); }, true);
+window.addEventListener('blur', closeCtx);
+window.addEventListener('resize', closeCtx);
 
 svg.addEventListener('pointerdown', e => {
   svg.focus();
@@ -806,7 +892,7 @@ function startPending(pin, wpt) {
   svg.querySelectorAll('.pin.halo').forEach(p => { if (p.dataset.d !== S.pending.dir && +p.dataset.c !== S.pending.cid) p.classList.add('hot'); });
   const a = compById(S.pending.cid);
   const p = DEFS[a.type][S.pending.dir === 'out' ? 'outputs' : 'inputs'](a)[S.pending.i];
-  S.pending.x = a.x + p.x; S.pending.y = a.y + p.y;
+  const pw = pinWorld(a, p); S.pending.x = pw.x; S.pending.y = pw.y;
   S.pending.el = el('path', { class: 'pending' }, layers.pending);
   movePending(wpt);
 }
@@ -837,7 +923,7 @@ window.addEventListener('pointermove', e => {
     if (Math.abs(e.clientX - S.drag.sx) + Math.abs(e.clientY - S.drag.sy) > 3) S.drag.moved = true;
     if (nx !== c.x || ny !== c.y) {
       if (!S.drag.recorded) { record(); S.drag.recorded = true; }
-      c.x = nx; c.y = ny; c.el.setAttribute('transform', `translate(${c.x},${c.y})`);
+      c.x = nx; c.y = ny; c.el.setAttribute('transform', compTransform(c));
       refreshWiresOf(c.id); updateSel(); S.dirty = true;
     }
     return;
@@ -873,7 +959,10 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); openLoad(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); saveDraft(); return; }
 
-  if (e.key === 'Escape') { cancelPending(); setTool('select'); closeModals(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'F1') { e.preventDefault(); settings.ribbon = !settings.ribbon; saveSettings(); applySettings(); return; }
+  if (e.key === 'Escape') { closeCtx(); cancelPending(); setTool('select'); closeModals(); }
+  if (e.key === 'm') { mirrorSelected('x'); }
+  if (e.key === 'M') { mirrorSelected('y'); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel != null) { deleteComp(S.sel); saveDraft(); }
   if (e.key === 'v' || e.key === 'V') setTool('select');
   if (e.key === 'w' || e.key === 'W') setTool('wire');
@@ -890,7 +979,7 @@ window.addEventListener('keydown', e => {
     record(); const step = e.shiftKey ? GRID : 1;
     if (e.key === 'ArrowLeft') c.x -= step; if (e.key === 'ArrowRight') c.x += step;
     if (e.key === 'ArrowUp') c.y -= step; if (e.key === 'ArrowDown') c.y += step;
-    c.el.setAttribute('transform', `translate(${c.x},${c.y})`); refreshWiresOf(c.id); updateSel(); S.dirty = true; saveDraft();
+    c.el.setAttribute('transform', compTransform(c)); refreshWiresOf(c.id); updateSel(); S.dirty = true; saveDraft();
   }
 });
 /* ============ toolbar wiring ============ */
@@ -902,7 +991,128 @@ $('fitBtn').addEventListener('click', centerView);
 $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);
 $('gridBtn').addEventListener('click', toggleGrid);
-function toggleGrid() { S.snap = !S.snap; $('gridBtn').setAttribute('aria-pressed', String(S.snap)); }
+function toggleGrid() { settings.snap = !settings.snap; saveSettings(); applySettings(); }
+
+/* ============ IDE settings (persisted) ============ */
+const SETTINGS_KEY = 'notfolk.settings';
+const DEFAULT_SETTINGS = { snap: true, grid: true, labels: true, values: false, anim: true, minimap: false, status: true, ribbon: true };
+let settings = Object.assign({}, DEFAULT_SETTINGS);
+function loadSettings() {
+  try { settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); }
+  catch (e) { settings = Object.assign({}, DEFAULT_SETTINGS); }
+}
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+function applySettings() {
+  S.snap = settings.snap;
+  S.animOn = settings.anim;
+  const grid = $('bgGrid'); if (grid) grid.style.display = settings.grid ? '' : 'none';
+  svg.classList.toggle('hide-labels', !settings.labels);
+  const mm = $('minimap'); if (mm) mm.hidden = !settings.minimap;
+  const sb = document.querySelector('.statusbar'); if (sb) sb.style.display = settings.status ? '' : 'none';
+  $('app').classList.toggle('ribbon-collapsed', !settings.ribbon);
+  const pressed = { gridBtn: settings.snap, optGrid: settings.grid, optLabels: settings.labels, optValues: settings.values, optAnim: settings.anim, optMinimap: settings.minimap, statusToggle: settings.status };
+  for (const id in pressed) { const b = $(id); if (b) b.setAttribute('aria-pressed', String(pressed[id])); }
+  const rc = $('ribbonCollapse'); if (rc) rc.setAttribute('aria-pressed', String(!settings.ribbon));
+  const run = $('runBtn');
+  if (run) { run.innerHTML = settings.anim ? '&#9654; Run' : '&#10074;&#10074; Paused'; run.classList.toggle('primary', settings.anim); }
+  if (settings.values) ensureValueLabels(); else clearValueLayer();
+  if (mm && settings.minimap) renderMinimap();
+  renderStatus();
+}
+function bindOption(id, key) {
+  const b = $(id); if (!b) return;
+  b.addEventListener('click', () => { settings[key] = !settings[key]; saveSettings(); applySettings(); });
+}
+bindOption('optGrid', 'grid'); bindOption('optLabels', 'labels'); bindOption('optValues', 'values');
+bindOption('optAnim', 'anim'); bindOption('optMinimap', 'minimap'); bindOption('statusToggle', 'status');
+
+/* ---------- ribbon tabs ---------- */
+function showRibbon(name) {
+  document.querySelectorAll('.ribbon-tab').forEach(b => {
+    const on = b.dataset.ribbon === name;
+    b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll('.ribbon-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
+}
+document.querySelectorAll('.ribbon-tab').forEach(b => {
+  b.addEventListener('click', () => showRibbon(b.dataset.ribbon));
+  b.addEventListener('dblclick', () => { settings.ribbon = !settings.ribbon; saveSettings(); applySettings(); });
+});
+if ($('ribbonCollapse')) $('ribbonCollapse').addEventListener('click', () => { settings.ribbon = !settings.ribbon; saveSettings(); applySettings(); });
+
+/* ---------- selection buttons ---------- */
+if ($('dupBtn')) $('dupBtn').addEventListener('click', duplicateSelected);
+if ($('delBtn')) $('delBtn').addEventListener('click', () => { if (S.sel != null) { deleteComp(S.sel); saveDraft(); } });
+
+/* ---------- live wire-value labels ---------- */
+const valueEls = new Map();
+function clearValueLayer() { if (layers.values) layers.values.innerHTML = ''; valueEls.clear(); }
+function ensureValueLabels() {
+  if (!layers.values) return;
+  for (const w of S.wires) {
+    if (!valueEls.has(w.id)) valueEls.set(w.id, el('text', { class: 'wvalue', 'data-w': w.id }, layers.values));
+  }
+  for (const [id, node] of valueEls) if (!S.wires.find(w => w.id === id)) { node.remove(); valueEls.delete(id); }
+}
+function updateValueLabels() {
+  if (!settings.values) return;
+  ensureValueLabels();
+  for (const w of S.wires) {
+    const node = valueEls.get(w.id); if (!node) continue;
+    if (w.len > 0) {
+      try { const pt = w.el.getPointAtLength(w.len / 2); node.setAttribute('x', pt.x); node.setAttribute('y', pt.y - 5); } catch (e) {}
+    }
+    const v = w.value;
+    node.textContent = v === 1 ? '1' : v === 0 ? '0' : v === 'Z' ? 'Z' : '';
+    node.setAttribute('class', 'wvalue ' + (v === 1 ? 'on' : v === 'Z' ? 'z' : v === 0 ? 'off' : 'none'));
+  }
+}
+
+/* ---------- minimap ---------- */
+let lastMinimap = 0;
+function compBounds(c) {
+  const h = DEFS[c.type].hit, mx = mX(c), my = mY(c);
+  const x = c.x + (mx === 1 ? h[0] : -(h[0] + h[2])), y = c.y + (my === 1 ? h[1] : -(h[1] + h[3]));
+  return { x, y, w: h[2], h: h[3] };
+}
+function renderMinimap() {
+  const mm = $('minimap'); if (!mm || !settings.minimap) return;
+  const r = wrap.getBoundingClientRect();
+  const vw = r.width / S.view.k, vh = r.height / S.view.k, vx = S.view.ox, vy = S.view.oy;
+  let x0 = vx, y0 = vy, x1 = vx + vw, y1 = vy + vh;
+  for (const c of S.comps) { const b = compBounds(c); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+  const pad = 60; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const W = mm.clientWidth || 160, H = mm.clientHeight || 110;
+  const k = Math.min(W / (x1 - x0), H / (y1 - y0));
+  const ox = (W - (x1 - x0) * k) / 2 - x0 * k, oy = (H - (y1 - y0) * k) / 2 - y0 * k;
+  mm.dataset.k = k; mm.dataset.ox = ox; mm.dataset.oy = oy;
+  let s = '';
+  for (const c of S.comps) {
+    const b = compBounds(c);
+    s += `<rect x="${(b.x * k + ox).toFixed(1)}" y="${(b.y * k + oy).toFixed(1)}" width="${Math.max(2.5, b.w * k).toFixed(1)}" height="${Math.max(2, b.h * k).toFixed(1)}" rx="1"/>`;
+  }
+  s += `<rect class="mm-view" x="${(vx * k + ox).toFixed(1)}" y="${(vy * k + oy).toFixed(1)}" width="${(vw * k).toFixed(1)}" height="${(vh * k).toFixed(1)}"/>`;
+  mm.innerHTML = s;
+}
+function centerOn(wx, wy) {
+  const r = wrap.getBoundingClientRect();
+  S.view.ox = wx - (r.width / 2) / S.view.k;
+  S.view.oy = wy - (r.height / 2) / S.view.k;
+  applyView(); renderMinimap();
+}
+if ($('minimap')) {
+  const mmToWorld = e => {
+    const mm = $('minimap'), rect = mm.getBoundingClientRect();
+    const k = +mm.dataset.k || 1, ox = +mm.dataset.ox || 0, oy = +mm.dataset.oy || 0;
+    return { x: ((e.clientX - rect.left) - ox) / k, y: ((e.clientY - rect.top) - oy) / k };
+  };
+  $('minimap').addEventListener('pointerdown', e => {
+    e.preventDefault(); const p = mmToWorld(e); centerOn(p.x, p.y);
+    const move = ev => { const q = mmToWorld(ev); centerOn(q.x, q.y); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  });
+}
 
 /* panel toggles */
 function togglePanel(cls, btnId, ariaLabel) {
@@ -913,10 +1123,8 @@ if ($('libToggle')) $('libToggle').addEventListener('click', () => togglePanel('
 if ($('inspPanelToggle')) $('inspPanelToggle').addEventListener('click', () => togglePanel('no-insp', 'inspPanelToggle'));
 
 $('runBtn').addEventListener('click', () => {
-  S.animOn = !S.animOn;
-  $('runBtn').textContent = S.animOn ? '▶ Run' : '⏸ Paused';
-  $('runBtn').classList.toggle('primary', S.animOn);
-  renderStatus();
+  settings.anim = !settings.anim;
+  saveSettings(); applySettings();
 });
 
 /* ---------- portable JSON export / import ---------- */
@@ -966,6 +1174,8 @@ function sanitizeImportedCircuit(raw) {
       y: numOr(rc.y, 0),
       state: rc.state ? 1 : 0,
       outCount: clampNum(Math.round(numOr(rc.outCount, 1)) || 1, 1, Logic.JUNCTION_SLOTS || 3),
+      mx: rc.mx === -1 ? -1 : 1,
+      my: rc.my === -1 ? -1 : 1,
       label: typeof rc.label === 'string' ? rc.label.slice(0, 40) : undefined,
       lastClk: rc.lastClk ? 1 : 0,
     };
@@ -1130,11 +1340,14 @@ if (window.LGThemes) {
   LGThemes.apply(LGThemes.saved() || 'midnight-navy', false);
   buildThemePicker();
 }
+loadSettings();
 buildLibrary();
 selBox = el('rect', { class: 'selbox', x: 0, y: 0, width: 0, height: 0, style: 'display:none' }, layers.sel);
 selBox.style.display = 'none';
 if (!loadDraft()) { /* start empty */ }
 renderInspector(); renderStatus(); updateEmpty();
+showRibbon('home');
+applySettings();
 setTool('select');
 new ResizeObserver(() => applyView()).observe(wrap);
 applyView(); centerView(); resetHistory();

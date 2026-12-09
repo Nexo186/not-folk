@@ -73,15 +73,25 @@ checks/creates WebView2 support, and includes an uninstaller. No build tools, no
 
 **UX / layout**
 - Modern dark IDE layout:
-  - **App bar** — brand, Undo/Redo, Demo / Save / Open / Clear, panel toggles, Run/Pause, help
-  - **Component library** (left) — gates / I/O / wiring in a scannable grid, section headers,
-    **search box**, click-to-arm placement, active-tool highlight
-  - **Canvas** (center, full-bleed) — Select / Wire / Erase toolbar, snap-to-grid,
-    zoom `+/−`/fit/percent, live **status bar**: hint, tool, components, wires,
-    simulation state, zoom, canvas coordinates; empty-state onboarding; right-click cancels
+  - **Title bar** — brand, quick-access Undo/Redo, Run/Pause
+  - **Office-style ribbon** — tabs **Home / View / Circuit / Help**, each with labeled command
+    groups (Tools, Selection, Zoom, Canvas · Panels, Display, Theme · Project, Portable · Reference, About);
+    collapsible body (`Ctrl+F1`, chevron, or double-click a tab)
+  - **Component library** (left) — gates / advanced / sequential / I/O / wiring in a scannable grid,
+    section headers, **search box**, click-to-arm placement, active-tool highlight
+  - **Canvas** (center, full-bleed) — live **status bar**: hint, tool, components, wires,
+    simulation state, zoom, canvas coordinates; empty-state onboarding
   - **Inspector** (right) — **tabs**: *Component* (type, live output, name, position, state,
     duplicate/delete, signal legend, toggle) · *Truth Table* (per-gate) · *Circuit Table* (full)
   - **Collapsible** library + inspector panels; responsive shrink at narrow widths
+- **Right-click context menu** (scoped, ordered, divided):
+  - *Component*: Duplicate · Mirror X · Mirror Y · Toggle switch (switches) · Rename… · Delete
+  - *Wire*: Delete wire
+  - *Canvas*: Fit to content · Reset zoom · Toggle grid snap · Clear selection
+- **Mirror X / Mirror Y** (`M` / `Shift+M`): flips the drawing and pin positions (inputs/outputs swap sides);
+  labels stay readable; saved with the circuit and preserved by duplicate/export/import
+- **IDE view options** (View tab, persisted): Snap, Grid, Labels, Wire values, Animation,
+  Minimap (click/drag to navigate), Status bar, Library/Inspector panels, Theme
 - Click-to-place; drag to move; snap-to-grid (toggle **G**); click a switch to toggle
 - **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`, also `Ctrl+Shift+Z`); **Duplicate** (`Ctrl+D`); **Delete**; rename components
 - **Pan** (drag empty space / drag empty canvas), **zoom** (scroll, `+/−`, `Fit`), **Fit-to-content**
@@ -114,7 +124,8 @@ modeled on popular IDEs, light + dark (24 total)**. Switch with the **Theme** pi
 ### Keyboard
 `V` select · `W` wire · `X` erase · `Esc` cancel · `Del` delete · `Ctrl+Z` undo · `Ctrl+Y` redo ·
 `Ctrl+D` duplicate · `Ctrl+S` save · `Ctrl+O` open · `Space`/`Enter` toggle switch · arrows nudge ·
-`F` fit · `G` grid · `scroll` zoom · `?` help.
+`M` mirror X · `Shift+M` mirror Y · `Ctrl+F1` collapse ribbon · `F` fit · `G` grid · `scroll` zoom ·
+right-click context menu · `?` help.
 
 ---
 

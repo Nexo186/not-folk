@@ -105,12 +105,7 @@ button{font-family:inherit;font-size:inherit;cursor:pointer}
 .sidebar.right{width:300px;border-left:1px solid var(--border);padding:12px}
 .canvas-area{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
 
-/* ---------- canvas toolbar ---------- */
-.canvas-toolbar{
-  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  padding:7px 10px;background:var(--panel-2);border-bottom:1px solid var(--border);flex:0 0 auto;
-}
-.sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+/* ---------- toolbar controls (inside the ribbon) ---------- */
 .seg{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:2px;gap:2px}
 .seg-btn{
   display:flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;
@@ -282,11 +277,9 @@ svg#svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-act
 #runBtn{flex:0 0 auto;padding-left:14px;padding-right:14px}
 
 /* ---------- canvas toolbar ---------- */
-.canvas-toolbar{padding:6px 10px;gap:8px}
 .seg-btn{padding:5px 10px}
 .seg-btn span{font-size:12px}
 .zoom{gap:4px}
-.canvas-toolbar .sep{margin:0}
 
 /* ---------- sidebars ---------- */
 .workspace{min-width:0}
@@ -346,8 +339,8 @@ svg#svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-act
   .sidebar.right{width:272px}
 }
 @media (max-width:720px){
-  .appbar-group[aria-label="Edit"]{display:none}
-  .canvas-toolbar .zoom{display:none}
+  .appbar-group[aria-label="Quick access"]{display:none}
+  .ribbon-group-body.zoom .btn:not(#fitBtn){display:none}
 }
 
 /* ---------- theme picker ---------- */
@@ -363,3 +356,93 @@ svg#svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-act
 /* ---------- 7-segment display (distinct from the .seg toolbar group) ---------- */
 .seg7{fill:var(--led-off-stroke);transition:.12s;pointer-events:none}
 .seg7.on{fill:var(--ok);filter:drop-shadow(0 0 4px var(--ok))}
+
+/* ============================================================
+   Office-style ribbon, context menu, IDE options
+   ============================================================ */
+
+/* ---------- ribbon tabs ---------- */
+.ribbon-tabs{
+  display:flex;align-items:flex-end;gap:2px;padding:0 10px;
+  background:var(--panel-2);border-bottom:1px solid var(--border);flex:0 0 auto;min-height:30px;
+}
+.ribbon-tab{
+  background:transparent;border:1px solid transparent;border-bottom:none;
+  color:var(--ink-2);padding:6px 14px;border-radius:6px 6px 0 0;font-size:12px;letter-spacing:.02em;
+  position:relative;top:1px;
+}
+.ribbon-tab:hover{color:var(--ink);background:var(--panel-3)}
+.ribbon-tab.active{
+  color:var(--accent-2);background:var(--panel);
+  border-color:var(--border);border-bottom:1px solid var(--panel);
+}
+.ribbon-tab.active::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;background:var(--accent)}
+.ribbon-spacer{flex:1}
+.ribbon-collapse{
+  align-self:center;background:transparent;border:1px solid transparent;color:var(--dim);
+  border-radius:5px;padding:2px 7px;font-size:10px;line-height:1;
+}
+.ribbon-collapse:hover{color:var(--ink);border-color:var(--border-2);background:var(--panel-3)}
+
+/* ---------- ribbon body ---------- */
+.ribbon{
+  display:flex;align-items:stretch;gap:0;padding:6px 8px 4px;min-height:64px;
+  background:var(--panel);border-bottom:1px solid var(--border);flex:0 0 auto;overflow-x:auto;
+}
+.ribbon-collapsed .ribbon{display:none}
+.ribbon-panel{display:flex;align-items:stretch;gap:0;flex:0 0 auto}
+.ribbon-panel[hidden]{display:none}
+.ribbon-group{display:flex;flex-direction:column;justify-content:space-between;padding:0 12px;border-right:1px solid var(--border)}
+.ribbon-group:last-child{border-right:none}
+.ribbon-group-body{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:3px 0 4px}
+.ribbon-group-label{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:center;padding-top:2px}
+.ribbon-group-body .btn{font-size:12px;padding:5px 9px}
+.ribbon-group-body .theme-select{width:172px;max-width:172px}
+.ribbon-about .about-title{font-weight:700;letter-spacing:.06em;color:var(--ink)}
+.ribbon-about .about-sub{font-size:11px;color:var(--dim)}
+
+/* pressed option buttons get a clear IDE-style state */
+.ribbon .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-2)}
+
+/* ---------- canvas: labels / values / minimap ---------- */
+svg#svg.hide-labels .comp-label{display:none}
+.wvalue{
+  font-family:var(--mono);font-size:9px;text-anchor:middle;pointer-events:none;
+  paint-order:stroke;stroke:var(--canvas);stroke-width:3px;stroke-linejoin:round;
+}
+.wvalue.on{fill:var(--ok);font-weight:700}
+.wvalue.off{fill:var(--dim)}
+.wvalue.z{fill:var(--z);font-weight:700}
+.wvalue.none{display:none}
+
+.minimap{
+  position:absolute;top:10px;right:10px;z-index:5;
+  background:var(--panel);border:1px solid var(--border-2);border-radius:6px;
+  box-shadow:var(--shadow);cursor:pointer;touch-action:none;
+}
+.minimap rect{fill:var(--ink-2);opacity:.65}
+.minimap .mm-view{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;opacity:1}
+
+/* ---------- context menu ---------- */
+.ctx-menu{
+  position:fixed;z-index:300;min-width:190px;padding:4px;
+  background:var(--panel);border:1px solid var(--border-2);border-radius:8px;
+  box-shadow:var(--shadow);user-select:none;
+}
+.ctx-menu[hidden]{display:none}
+.ctx-item{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;width:100%;
+  background:transparent;border:none;border-radius:5px;color:var(--ink);
+  padding:6px 10px;font-size:12px;text-align:left;
+}
+.ctx-item:hover{background:var(--accent-soft);color:var(--accent-2)}
+.ctx-item:disabled{opacity:.45;cursor:default}
+.ctx-item:disabled:hover{background:transparent;color:var(--ink)}
+.ctx-key{color:var(--dim);font-family:var(--mono);font-size:10px;white-space:nowrap}
+.ctx-sep{height:1px;background:var(--border);margin:4px 6px}
+
+/* ---------- narrow desktop ---------- */
+@media (max-width:720px){
+  .ribbon-group{padding:0 6px}
+  .ribbon-tab{padding:6px 8px}
+}
