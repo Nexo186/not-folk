@@ -96,7 +96,8 @@ checks/creates WebView2 support, and includes an uninstaller. No build tools, no
 - **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`, also `Ctrl+Shift+Z`); **Duplicate** (`Ctrl+D`); **Delete**; rename components
 - **Pan** (drag empty space / drag empty canvas), **zoom** (scroll, `+/−`, `Fit`), **Fit-to-content**
 - **Keyboard shortcuts** (`?`), **Demo circuit**, **Clear**
-- **Save / Open named circuits** to the backend; drafts auto-saved to `localStorage`;
+- **Save / Save As / Open named circuits** (`Ctrl+S` saves in place once named; `Ctrl+Shift+S` always prompts);
+  the current circuit name is shown in the title bar; drafts auto-saved to `localStorage`;
   every mutation (place / wire / delete / move / rename / toggle) persists + snapshots history
 - **Export / Import portable circuit JSON** (`.json`): `format: "not-folk-circuit"`, `version: 1`, `app: "NOT FOLK"`,
   `exportedAt`, `components`, `wires`; import accepts NOT FOLK, saved-circuit, or `{circuit}` JSON; validates/sanitizes
@@ -125,7 +126,7 @@ modeled on popular IDEs, light + dark (24 total)**. Switch with the **Theme** pi
 `V` select · `W` wire · `X` erase · `Esc` cancel · `Del` delete · `Ctrl+Z` undo · `Ctrl+Y` redo ·
 `Ctrl+D` duplicate · `Ctrl+S` save · `Ctrl+O` open · `Space`/`Enter` toggle switch · arrows nudge ·
 `M` mirror X · `Shift+M` mirror Y · `Ctrl+F1` collapse ribbon · `F` fit · `G` grid · `scroll` zoom ·
-right-click context menu · `?` help.
+right-click context menu · `?` help · `Ctrl+Shift+S` Save As.
 
 ---
 

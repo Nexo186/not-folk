@@ -14,11 +14,13 @@
     <div class="brand">
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22">
-          <path d="M4 6h6a5 5 0 0 1 5 5 5 5 0 0 1-5 5H4z" fill="none" stroke="currentColor" stroke-width="1.7"/>
-          <path d="M2 9h2M2 15h2M17 12h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M4 5 L15 12 L4 19 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <circle cx="18" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M1 12h3M20.2 12H23" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
         </svg>
       </span>
       <span class="brand-name">NOT FOLK</span>
+      <span class="doc-name" id="docName" title="Current circuit">untitled</span>
     </div>
 
     <div class="appbar-group" aria-label="Quick access">
@@ -127,6 +129,7 @@
       <div class="ribbon-group">
         <div class="ribbon-group-body">
           <button class="btn" id="saveBtn" title="Save circuit (Ctrl+S)">Save</button>
+          <button class="btn" id="saveAsBtn" title="Save circuit under a new name (Ctrl+Shift+S)">Save As…</button>
           <button class="btn" id="loadBtn" title="Open a saved circuit (Ctrl+O)">Open</button>
         </div>
         <div class="ribbon-group-label">Project</div>
@@ -256,10 +259,11 @@
       <div><kbd>Delete</kbd> Delete selection</div><div><kbd>G</kbd> Toggle grid snap</div>
       <div><kbd>M</kbd> Mirror X</div><div><kbd>Shift</kbd>+<kbd>M</kbd> Mirror Y</div>
       <div><kbd>Scroll</kbd> Zoom</div><div><kbd>F</kbd> Fit to content</div>
-      <div><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</div><div><kbd>Ctrl</kbd>+<kbd>O</kbd> Open</div>
+      <div><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</div><div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> Save As</div>
+      <div><kbd>Ctrl</kbd>+<kbd>O</kbd> Open</div><div><kbd>Right-click</kbd> Context menu</div>
       <div><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</div><div><kbd>Space</kbd> / <kbd>Enter</kbd> Toggle switch</div>
       <div><kbd>Arrow keys</kbd> Nudge</div><div><kbd>Ctrl</kbd>+<kbd>F1</kbd> Collapse ribbon</div>
-      <div><kbd>Right-click</kbd> Context menu</div><div>Drag empty space Pan</div>
+      <div><kbd>Drag empty space</kbd> Pan</div><div><kbd>Shift</kbd>+<kbd>arrow</kbd> Nudge by grid</div>
     </div>
     <div class="modal-actions"><button class="btn" data-close>Close</button></div>
   </div>

@@ -955,7 +955,7 @@ window.addEventListener('keydown', e => {
 
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); openSave(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (e.shiftKey) openSave('saveAs'); else doSave(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); openLoad(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); saveDraft(); return; }
 
@@ -1211,6 +1211,7 @@ async function importCircuitFile(file) {
     const circuit = sanitizeImportedCircuit(raw);
     record(); loadCircuit(circuit); resetHistory(); centerView(); saveDraft(); renderInspector(); renderStatus();
     setStatus('Imported portable circuit JSON');
+    currentName = null; updateDocName();
     toast('Imported ' + circuit.components.length + ' components / ' + circuit.wires.length + ' wires', 'ok');
   } catch (e) {
     toast('Import failed: ' + ((e && e.message) || e), 'err');
@@ -1221,7 +1222,7 @@ if ($('exportBtn')) $('exportBtn').addEventListener('click', downloadCircuitJson
 if ($('importBtn')) $('importBtn').addEventListener('click', () => { const inp = $('importFile'); if (inp) inp.click(); });
 if ($('importFile')) $('importFile').addEventListener('change', async e => { const file = e.target.files && e.target.files[0]; await importCircuitFile(file); e.target.value = ''; });
 
-$('clearBtn').addEventListener('click', () => { if (confirm('Clear the whole circuit?')) { record(); loadCircuit({ components: [], wires: [] }); saveDraft(); setStatus('Canvas cleared'); } });
+$('clearBtn').addEventListener('click', () => { if (confirm('Clear the whole circuit?')) { record(); loadCircuit({ components: [], wires: [] }); saveDraft(); currentName = null; updateDocName(); setStatus('Canvas cleared'); } });
 $('demoBtn').addEventListener('click', loadDemo);
 $('emptyDemo').addEventListener('click', loadDemo);
 
@@ -1232,11 +1233,41 @@ document.querySelectorAll('.modal').forEach(m => m.addEventListener('pointerdown
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModals));
 $('helpBtn').addEventListener('click', () => openModal('helpModal'));
 
-function openSave() { $('saveName').value = ''; openModal('saveModal'); setTimeout(() => $('saveName').focus(), 30); }
-$('saveBtn').addEventListener('click', openSave);
+/* ---------- current document name + save / save as ---------- */
+let currentName = null;     // name of the circuit on the server, or null
+let saveMode = 'save';
+
+function updateDocName() { const n = $('docName'); if (n) { n.textContent = currentName || 'untitled'; n.title = currentName ? 'Current circuit: ' + currentName : 'Unsaved circuit'; } }
+
+async function saveToServer(name) {
+  await api('/api/circuits/' + encodeURIComponent(name), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(serializeCircuit()),
+  });
+  currentName = name; updateDocName();
+  toast('Saved “' + name + '”', 'ok');
+}
+
+async function doSave() {
+  if (!currentName) { openSave('save'); return; }
+  try { await saveToServer(currentName); }
+  catch (e) { toast('Save failed — is the backend running?', 'err'); }
+}
+
+function openSave(mode) {
+  saveMode = mode === 'saveAs' ? 'saveAs' : 'save';
+  const heading = document.querySelector('#saveModal h3');
+  if (heading) heading.textContent = saveMode === 'saveAs' ? 'Save As' : (currentName ? 'Save “' + currentName + '”' : 'Save circuit');
+  $('saveConfirm').textContent = saveMode === 'saveAs' ? 'Save As' : 'Save';
+  $('saveName').value = currentName || '';
+  openModal('saveModal');
+  setTimeout(() => { $('saveName').focus(); $('saveName').select(); }, 30);
+}
+
+$('saveBtn').addEventListener('click', doSave);
+if ($('saveAsBtn')) $('saveAsBtn').addEventListener('click', () => openSave('saveAs'));
 $('saveConfirm').addEventListener('click', async () => {
   const name = $('saveName').value.trim(); if (!name) { toast('Enter a name', 'err'); return; }
-  try { await api('/api/circuits/' + encodeURIComponent(name), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(serializeCircuit()) }); closeModals(); toast('Saved “' + name + '”', 'ok'); }
+  try { await saveToServer(name); closeModals(); }
   catch (e) { toast('Save failed — is the backend running?', 'err'); }
 });
 $('saveName').addEventListener('keydown', e => { if (e.key === 'Enter') $('saveConfirm').click(); });
@@ -1252,12 +1283,12 @@ async function openLoad() {
       const item = document.createElement('div'); item.className = 'circuit-item';
       item.innerHTML = `<span class="name">${escapeXml(name)}</span><button class="btn danger icon" data-del>✕</button>`;
       item.querySelector('.name').addEventListener('click', async () => {
-        try { const circuit = await api('/api/circuits/' + encodeURIComponent(name)); record(); loadCircuit(circuit); resetHistory(); centerView(); saveDraft(); closeModals(); toast('Opened “' + name + '”', 'ok'); }
+        try { const circuit = await api('/api/circuits/' + encodeURIComponent(name)); record(); loadCircuit(circuit); resetHistory(); centerView(); saveDraft(); currentName = name; updateDocName(); closeModals(); toast('Opened “' + name + '”', 'ok'); }
         catch (e) { toast('Open failed', 'err'); }
       });
       item.querySelector('[data-del]').addEventListener('click', async e => {
         e.stopPropagation();
-        try { await api('/api/circuits/' + encodeURIComponent(name), { method: 'DELETE' }); item.remove(); toast('Deleted', 'ok'); }
+        try { await api('/api/circuits/' + encodeURIComponent(name), { method: 'DELETE' }); item.remove(); if (currentName === name) { currentName = null; updateDocName(); } toast('Deleted', 'ok'); }
         catch (err) { toast('Delete failed', 'err'); }
       });
       list.appendChild(item);
@@ -1286,6 +1317,7 @@ function loadDraft() { try { const d = JSON.parse(localStorage.getItem('lgsim.dr
 /* ============ demo circuit ============ */
 function loadDemo() {
   record();
+  currentName = null; updateDocName();
   const demo = {
     components: [
       { id: 1, type: 'input', x: 120, y: 120, state: 1, label: 'A' },
@@ -1345,6 +1377,7 @@ buildLibrary();
 selBox = el('rect', { class: 'selbox', x: 0, y: 0, width: 0, height: 0, style: 'display:none' }, layers.sel);
 selBox.style.display = 'none';
 if (!loadDraft()) { /* start empty */ }
+updateDocName();
 renderInspector(); renderStatus(); updateEmpty();
 showRibbon('home');
 applySettings();

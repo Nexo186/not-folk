@@ -76,6 +76,11 @@ button{font-family:inherit;font-size:inherit;cursor:pointer}
   padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border);flex:0 0 auto;
 }
 .brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:.2px;white-space:nowrap}
+.doc-name{
+  margin-left:6px;padding:2px 8px;border-left:1px solid var(--border);
+  color:var(--dim);font-size:11px;font-weight:500;font-family:var(--mono);
+  max-width:220px;overflow:hidden;text-overflow:ellipsis;
+}
 .brand .logo{color:var(--accent-2);display:grid;place-items:center}
 .appbar-spacer{flex:1}
 .appbar-group{display:flex;gap:6px}
