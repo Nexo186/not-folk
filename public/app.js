@@ -433,7 +433,7 @@ function evaluate() {
   // pure combinational networks settle; clocked components step on rising edges
   const wireList = S.wires.map(w => ({ fc: w.fc, fp: w.fp, tc: w.tc, tp: w.tp }));
   const res = Logic.stepCircuit
-    ? Logic.stepCircuit(S.comps, wireList)
+    ? Logic.stepCircuit(S.comps, wireList, S.out)
     : Logic.evaluate(serializeCircuit());
   S.out = res.outputs; S.led = res.led;
   S.wires.forEach((w, i) => { w.value = res.wires[i] ? res.wires[i].value : null; });
@@ -1244,7 +1244,7 @@ async function saveToServer(name) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(serializeCircuit()),
   });
   currentName = name; updateDocName();
-  toast('Saved “' + name + '”', 'ok');
+  toast('Saved “' + name + '”' + (window.__localMode ? ' (this browser)' : ''), 'ok');
 }
 
 async function doSave() {
@@ -1297,10 +1297,39 @@ async function openLoad() {
 }
 $('loadBtn').addEventListener('click', openLoad);
 
+/* No backend (hosted web build / GitHub Pages): circuits save to localStorage. */
+const LOCAL_STORE_KEY = 'notfolk.circuits';
+function localStore() { try { return JSON.parse(localStorage.getItem(LOCAL_STORE_KEY)) || {}; } catch (e) { return {}; } }
+function localSaveStore(o) { localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(o)); }
+function localApi(path, opts) {
+  opts = opts || {};
+  const m = path.match(/^\/api\/circuits(?:\/([^/]+))?$/);
+  if (!m) return null;
+  const name = m[1] ? decodeURIComponent(m[1]) : null;
+  const method = (opts.method || 'GET').toUpperCase();
+  const store = localStore();
+  if (!name && method === 'GET') return { circuits: Object.keys(store).sort() };
+  if (name && method === 'GET') { if (!(name in store)) throw new Error('not found'); return store[name]; }
+  if (name && method === 'POST') {
+    const raw = JSON.parse(opts.body || '{}');
+    const circuit = raw.circuit || raw;
+    store[name] = { name, savedAt: new Date().toISOString(), components: circuit.components || [], wires: circuit.wires || [] };
+    localSaveStore(store); return { ok: true, name };
+  }
+  if (name && method === 'DELETE') { delete store[name]; localSaveStore(store); return { ok: true }; }
+  return null;
+}
 async function api(path, opts) {
-  const r = await fetch(API_BASE + path, opts);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  try {
+    const r = await fetch(API_BASE + path, opts);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    window.__localMode = false;
+    return r.json();
+  } catch (e) {
+    const local = localApi(path, opts);
+    if (local !== null) { window.__localMode = true; return local; }
+    throw e;
+  }
 }
 
 /* ---------- toast ---------- */

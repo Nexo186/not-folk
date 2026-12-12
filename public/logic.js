@@ -175,13 +175,25 @@
    * Evaluate the whole circuit by iterating to a fixed point (feedback-safe).
    * Returns { outputs: {compId: [...]}, wires: [{fc,fp,tc,tp,value}], led: {ledId: value} }
    */
-  function evaluate(circuit, maxIter) {
+  function evaluate(circuit, maxIter, seed) {
     var comps = (circuit && circuit.components) || [];
     var wires = (circuit && circuit.wires) || [];
     var limit = maxIter || 80;
 
+    /*
+     * Optional `seed` = previous { compId: [values] } output map. Starting the
+     * fixed-point iteration from the last known state lets feedback loops
+     * (latches, cross-coupled gates) HOLD their state instead of converging to
+     * an arbitrary fixed point; without a seed the result is deterministic.
+     */
     var out = {};
-    for (var a = 0; a < comps.length; a++) out[comps[a].id] = new Array(outputCount(comps[a])).fill(null);
+    for (var a = 0; a < comps.length; a++) {
+      var comp = comps[a], n = outputCount(comp);
+      var prev = seed && seed[comp.id];
+      var arr = new Array(n).fill(null);
+      if (prev && Array.isArray(prev)) for (var s = 0; s < n && s < prev.length; s++) arr[s] = prev[s];
+      out[comp.id] = arr;
+    }
 
     for (var it = 0; it < limit; it++) {
       var changed = false;
@@ -261,10 +273,10 @@
    * `comps` are mutated in place (fields `q`, `lastClk`); wires read-only.
    * Returns the same result shape as `evaluate`.
    */
-  function stepCircuit(comps, wires) {
+  function stepCircuit(comps, wires, seed) {
     comps = comps || []; wires = wires || [];
 
-    var pre = evaluate({ components: comps, wires: wires });
+    var pre = evaluate({ components: comps, wires: wires }, undefined, seed);
     var clkNow = {}, updates = [];
 
     for (var k = 0; k < comps.length; k++) {
@@ -278,7 +290,8 @@
     for (var u = 0; u < updates.length; u++) updates[u].c.q = updates[u].next;
     for (var m = 0; m < comps.length; m++) if (SEQ[comps[m].type]) comps[m].lastClk = clkNow[comps[m].id];
 
-    return evaluate({ components: comps, wires: wires });
+    // re-settle from the pre-edge state so latches keep their value
+    return evaluate({ components: comps, wires: wires }, undefined, pre.outputs);
   }
 
   /*
