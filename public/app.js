@@ -138,17 +138,16 @@ const DEFS = {
       <text class="pinlabel" x="-50" y="-15">A</text><text class="pinlabel" x="-50" y="4">B</text><text class="pinlabel" x="-50" y="21">CIN</text>
       <text class="pinlabel" x="50" y="-10">SUM</text><text class="pinlabel" x="50" y="18">COUT</text>` },
   /* ---------- BCD -> 7-segment decoder ---------- */
-  bcd7seg: { label: 'BCD→7-Seg', sub: 'Decoder', hit: [-56, -34, 104, 68],
-    inputs: () => [{ x: -48, y: -18 }, { x: -48, y: -6 }, { x: -48, y: 6 }, { x: -48, y: 18 }],
-    outputs: () => ['a','b','c','d','e','f','g'].map((n, i) => ({ x: 48, y: -24 + i * 8 })),
+  bcd7seg: { label: 'BCD→7-Seg', sub: 'Decoder', hit: [-56, -88, 116, 176],
+    inputs: () => [-36, -12, 12, 36].map(y => ({ x: -48, y })),
+    outputs: () => ['a','b','c','d','e','f','g'].map((n, i) => ({ x: 48, y: -72 + i * 24 })),
     draw: () => `
-      <line class="lead" x1="-32" y1="-18" x2="-48" y2="-18"/><line class="lead" x1="-32" y1="-6" x2="-48" y2="-6"/>
-      <line class="lead" x1="-32" y1="6" x2="-48" y2="6"/><line class="lead" x1="-32" y1="18" x2="-48" y2="18"/>
-      ${[0,1,2,3,4,5,6].map(i => `<line class="lead" x1="32" y1="${-24 + i * 8}" x2="48" y2="${-24 + i * 8}"/>`).join('')}
-      <rect class="body" x="-32" y="-28" width="64" height="56" rx="4"/>
+      ${[-36, -12, 12, 36].map(y => `<line class="lead" x1="-32" y1="${y}" x2="-48" y2="${y}"/>`).join('')}
+      ${[0,1,2,3,4,5,6].map(i => `<line class="lead" x1="32" y1="${-72 + i * 24}" x2="48" y2="${-72 + i * 24}"/>`).join('')}
+      <rect class="body" x="-32" y="-84" width="64" height="168" rx="4"/>
       <text class="pinlabel" x="0" y="-2">BCD</text><text class="pinlabel" x="0" y="9">7-SEG</text>
-      <text class="pinlabel" x="-54" y="-15">A0</text><text class="pinlabel" x="-54" y="-3">A1</text><text class="pinlabel" x="-54" y="9">A2</text><text class="pinlabel" x="-54" y="21">A3</text>
-      ${['a','b','c','d','e','f','g'].map((n, i) => `<text class="pinlabel" x="54" y="${-24 + i * 8 + 3}">${n}</text>`).join('')}` },
+      ${['A0','A1','A2','A3'].map((n, i) => `<text class="pinlabel" x="-54" y="${-36 + i * 24 + 3}">${n}</text>`).join('')}
+      ${['a','b','c','d','e','f','g'].map((n, i) => `<text class="pinlabel" x="54" y="${-72 + i * 24 + 3}">${n}</text>`).join('')}` },
   /* ---------- 4-bit ALU ---------- */
   alu4: { label: 'ALU 4-Bit', sub: 'F=A?B', hit: [-56, -54, 112, 108],
     inputs: () => { const p = []; for (let k = 0; k < 12; k++) p.push({ x: -48, y: -44 + k * 8 }); return p; },
@@ -219,11 +218,11 @@ const DEFS = {
       <text class="pinlabel" x="0" y="-2">CTR</text><text class="pinlabel" x="0" y="9">4-BIT</text>
       ${['Q0','Q1','Q2','Q3'].map((n, k) => `<text class="pinlabel" x="50" y="${-24 + k * 16 + 3}">${n}</text>`).join('')}` },
   /* ---------- output ---------- */
-  sevenseg: { label: '7-Segment Display', sub: 'a–g', hit: [-52, -34, 80, 68],
-    inputs: () => ['a','b','c','d','e','f','g'].map((n, i) => ({ x: -48, y: -24 + i * 8 })),
+  sevenseg: { label: '7-Segment Display', sub: 'a–g', hit: [-60, -84, 104, 168],
+    inputs: () => ['a','b','c','d','e','f','g'].map((n, i) => ({ x: -48, y: -72 + i * 24 })),
     outputs: () => [],
     draw: () => {
-      const W = 36, H = 56, sx = -18, sy = -28, k = 5;
+      const W = 60, H = 144, sx = -30, sy = -72, k = 8;
       const segs = [
         ['a', sx + k, sy, W - 2 * k, k],
         ['b', sx + W - k, sy + k, k, H / 2 - k],
@@ -237,9 +236,9 @@ const DEFS = {
       // leads + pin labels
       const names = ['a','b','c','d','e','f','g'];
       for (let i = 0; i < 7; i++) {
-        const py = -24 + i * 8;
-        s += `<line class="lead" x1="-36" y1="${py}" x2="-48" y2="${py}"/>`;
-        s += `<text class="pinlabel" x="-52" y="${py + 3}">${names[i]}</text>`;
+        const py = -72 + i * 24;
+        s += `<line class="lead" x1="${sx}" y1="${py}" x2="-48" y2="${py}"/>`;
+        s += `<text class="pinlabel" x="-54" y="${py + 3}">${names[i]}</text>`;
       }
       s += `<rect class="shell" x="${sx}" y="${sy}" width="${W}" height="${H}" rx="4"/>`;
       for (const [name, x, y, w, h] of segs) s += `<rect class="seg7 seg-${name}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
@@ -553,7 +552,8 @@ function libIcon(type) {
   const d = DEFS[type];
   if (!d) return '';
   let inner = d.draw(type === 'input' ? { state: 1 } : { outCount: 1 });
-  return `<svg viewBox="-70 -45 140 100">${inner}</svg>`;
+  const h = d.hit, pad = 8;
+  return `<svg viewBox="${h[0] - pad} ${h[1] - pad} ${h[2] + pad * 2} ${h[3] + pad * 2}">${inner}</svg>`;
 }
 function buildLibrary() {
   const host = $('library'); host.innerHTML = '';
